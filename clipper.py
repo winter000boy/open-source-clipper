@@ -23,6 +23,18 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+
+
+def load_env():
+    env = ROOT / ".env"
+    if env.exists():
+        for line in env.read_text().splitlines():
+            k, sep, v = line.partition("=")
+            if sep and not k.strip().startswith("#"):
+                os.environ.setdefault(k.strip(), v.strip().strip("\"'"))
+
+
+load_env()  # before the constants below, so GEMINI_MODEL / WHISPER_MODEL in .env take effect
 # Homebrew's plain ffmpeg has no libass (needed to burn subtitles); ffmpeg-full does.
 # Put it first on PATH so yt-dlp, mlx-whisper and rendering all use the same build.
 if Path("/opt/homebrew/opt/ffmpeg-full/bin").exists():
@@ -68,15 +80,6 @@ TRANSCRIPT:
 
 class ClipError(Exception):
     """A problem the user can fix (missing key, quota, no speech...)."""
-
-
-def load_env():
-    env = ROOT / ".env"
-    if env.exists():
-        for line in env.read_text().splitlines():
-            k, sep, v = line.partition("=")
-            if sep and not k.strip().startswith("#"):
-                os.environ.setdefault(k.strip(), v.strip().strip("\"'"))
 
 
 def run(cmd, **kw):
@@ -386,7 +389,6 @@ def render(video, out, cs, ce, ass_file):
 
 def make_clips(source, n=3, max_s=60, out_root=DEFAULT_OUT, log=print):
     """Whole pipeline. Returns (folder the clips were saved in, [clip dicts, best first])."""
-    load_env()
     src_id = str(Path(source).resolve()) if Path(source).exists() else source
     key = hashlib.sha1(src_id.encode()).hexdigest()[:10]
     work = ROOT / "work" / key
